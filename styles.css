@@ -1,0 +1,260 @@
+:root{
+  --loop-img-w: 2048;
+  --loop-img-h: 60;
+  --loop-gap-px: 12;
+  --band-img-h: 105;
+
+  --vw100: 100vw;
+
+  --zig-duration: 26s;
+  --zig-speed: 2.0;
+  --rot-speed: 1.2;
+
+  --ms-left:      calc(0 / 1366 * var(--vw100));
+  --ms-width:     calc(236.617 / 1366 * var(--vw100));
+  --ms-right-gap: calc(0 / 1366 * var(--vw100));
+  --zig-span: calc(var(--vw100) - var(--ms-left) - var(--ms-width) - var(--ms-right-gap));
+  --zig-y: 12vw;
+
+  --k: calc(var(--vw100) / 1366);
+
+  --band-top: 1770;
+  --text-scale-y: 0.8;
+  --text-scale-x: 0.95;
+  --text-pad-d: 12;
+  --text-offset-y: 0px;
+
+  --extra-gap-ch: 1;
+  --ch-w-d: 28;
+
+  --band-h:   calc(var(--band-img-h) * var(--k));
+  --text-w:   calc(var(--loop-img-w) * var(--k) * var(--text-scale-x));
+  --text-h:   calc(var(--loop-img-h) * var(--k) * var(--text-scale-y));
+  --gap:      calc((var(--loop-gap-px) + var(--extra-gap-ch) * var(--ch-w-d)) * var(--k) * var(--text-scale-x));
+  --text-pad-x: calc(var(--text-pad-d) * var(--k));
+}
+
+html, body { margin:0; padding:0; background:#000; overflow-x:hidden; }
+
+/* ===== LP土台 ===== */
+.lp { position:relative; width:100%; margin:0 auto; overflow:hidden; }
+.lp-bg { display:block; width:100%; height:auto; z-index:0; }
+
+/* ===== 共通 ===== */
+.product{ position:absolute; display:block; z-index:3; transform:translateZ(0); backface-visibility:hidden; }
+.product img{ display:block; width:100%; height:auto; border:0; pointer-events:none; }
+
+/* Switch / Sound / All / BUY クリックモーション（統合） */
+.product-switch,
+.product-sound,
+.product-all,
+.button-buy {
+  transition: transform .07s cubic-bezier(.4,0,.6,1);
+}
+.product-switch:active,
+.product-sound:active,
+.product-all:active,
+.button-buy:active {
+  transform: scale(.94) rotateX(8deg) translateY(1px);
+}
+
+
+
+/* ===== 個別配置（1366基準。縦は --vw100 基準） ===== */
+.product-switch{ left:calc(1000/1366*100%); top:calc(659/1366*var(--vw100));  width:calc(253.3569/1366*100%); }
+.product-sound { left:calc(380 /1366*100%);  top:calc(1615/1366*var(--vw100)); width:calc(201.9226 /1366*100%); }
+.product-all   { left:calc( 80 /1366*100%);  top:calc( 580/1366*var(--vw100)); width:calc(160 /1366*100%); } /* 例 */
+
+/* =========================
+   ループ帯（帯画像＋文字 別制御）
+   ========================= */
+.loop-band{
+  position:absolute;
+  left:0;
+  top: calc((var(--band-top) + var(--band-shift, 80)) / 1366 * var(--vw100));
+  width:100%;
+  height:var(--band-h);
+  z-index:1;
+  overflow:hidden;
+  pointer-events:none;
+  backface-visibility:hidden;
+}
+.loop-band .band-img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; }
+
+/* テキストレイヤー：帯中央に独立配置 */
+.loop-band .text-layer{
+  position:absolute; left:var(--text-pad-x); right:var(--text-pad-x);
+  top:50%; height:var(--text-h);
+  transform: translateY(calc(-50% + var(--text-offset-y)));
+  overflow:hidden;
+}
+.text-layer .loop-track{
+  position:relative; display:flex; align-items:center; height:100%;
+  width:calc(2 * var(--text-w) + 2 * var(--gap));
+  animation: textLoop 22s linear infinite; will-change: transform; transform: translateZ(0);
+}
+/* ループ帯の文字抜き（マスク） */
+.text-layer .strip{
+  flex: 0 0 auto;
+  width: var(--text-w);
+  height: 100%;
+  background: #fff;
+}
+
+.text-layer .loop-gap{ flex:0 0 auto; width:var(--gap); height:100%; }
+@keyframes textLoop{ from{transform: translateX(0);} to{transform: translateX(calc(-1 * (var(--text-w) + var(--gap))))} }
+/* ===== ループ帯（既存） ===== */
+/* ...既存の .loop-band / .text-layer / .loop-track / .loop-gap / @keyframes textLoop はそのまま... */
+
+/* ▼ マスクを使わない “画像版の文字レイヤー” */
+.text-layer.plain .loop-track{
+  /* 既存のアニメ指定がそのまま効きます */
+  width: calc(2 * var(--text-w) + 2 * var(--gap));
+}
+.text-layer.plain .strip-img{
+  flex: 0 0 auto;
+  width: var(--text-w);
+  height: 100%;
+  object-fit: contain;     /* 画像の縦を帯高さにフィット */
+  display: block;
+  /* 素材が黒文字→白にしたい場合だけ下をON（不要なら消す） */
+  /* filter: invert(1) brightness(1.1); */
+}
+
+/* ===== ジグザグ ===== */
+.motion-shapes{
+  position:absolute; left: var(--ms-left); top: calc(2000 / 1366 * var(--vw100));
+  width: var(--ms-width); z-index:2; pointer-events:none;
+  animation: ms-zigzag-diag calc(var(--zig-duration) * var(--zig-speed)) linear infinite;
+  animation-play-state: paused; will-change: transform;
+}
+.motion-shapes .ms-rotator{
+  width:100%; height:auto; animation: ms-rotate calc(6s * var(--rot-speed)) linear infinite;
+  animation-play-state: paused; transform-origin:50% 50%;
+}
+.motion-shapes.is-active{ animation-play-state: running; }
+.motion-shapes.is-active .ms-rotator{ animation-play-state: running; }
+.motion-shapes img{ display:block; width:100%; height:auto; }
+@keyframes ms-zigzag-diag{
+  0%{ transform: translate(0, 0); }
+  6%{ transform: translate(var(--zig-span), calc(var(--zig-y) * 2)); }
+  12%{ transform: translate(0,                 calc(var(--zig-y) * 4)); }
+  18%{ transform: translate(var(--zig-span),   calc(var(--zig-y) * 6)); }
+  24%{ transform: translate(0,                 calc(var(--zig-y) * 8)); }
+  30%{ transform: translate(var(--zig-span),   calc(var(--zig-y) * 10)); }
+  36%{ transform: translate(0,                 calc(var(--zig-y) * 12)); }
+  42%{ transform: translate(var(--zig-span),   calc(var(--zig-y) * 14)); }
+  48%{ transform: translate(0,                 calc(var(--zig-y) * 16)); }
+  54%{ transform: translate(var(--zig-span),   calc(var(--zig-y) * 18)); }
+  60%{ transform: translate(0,                 calc(var(--zig-y) * 20)); }
+  66%{ transform: translate(var(--zig-span),   calc(var(--zig-y) * 22)); }
+  72%{ transform: translate(0,                 calc(var(--zig-y) * 24)); }
+  78%{ transform: translate(var(--zig-span),   calc(var(--zig-y) * 26)); }
+  84%{ transform: translate(0,                 calc(var(--zig-y) * 28)); }
+  90%{ transform: translate(var(--zig-span),   calc(var(--zig-y) * 30)); }
+  95%{ transform: translate(0,                 calc(var(--zig-y) * 32)); }
+  100%{ transform: translate(var(--zig-span),  calc(var(--zig-y) * 35)); }
+}
+@keyframes ms-rotate{ from{transform:rotate(0)} to{transform:rotate(360deg)} }
+@media (prefers-reduced-motion: reduce){
+  .motion-shapes, .motion-shapes .ms-rotator{ animation: none; }
+}
+
+/* ===== style_N 共通（位置計算）＋ 追加PNGの層設定 ===== */
+.hotspot{
+  position: absolute; z-index: 3;
+  left:  calc(var(--x)/1366*100%);
+  top:   calc(var(--y)/1366*var(--vw100));
+  width: calc(var(--w)/1366*100%);
+  transform: translateZ(0);
+}
+.hotspot img{ display:block; width:100%; height:auto; pointer-events:none; }
+
+/* ===== ふわふわ縦揺れproduct×3 ===== */
+.floaty{
+  --fy-amp-d: 5;  /* 振幅（デザインpx基準） */
+  --fy-amp-px: calc(var(--fy-amp-d) * var(--k));
+  animation: floatY var(--fy-period, 4s) ease-in-out infinite alternate;
+  animation-delay: var(--fy-delay, 0s);
+}
+
+@keyframes floatY{
+  from { transform: translateY(calc(-1 * var(--fy-amp-px))); } /* 上 */
+  to   { transform: translateY(calc( 1 * var(--fy-amp-px))); } /* 下 */
+}
+
+
+
+/* ===== typing letters ×2 ===== */
+/* 行間のデザインpxを → 画面スケール(px)へ */
+:root{
+  --typing-row-gap-d: 9;                 /* 行間高さ */
+  --typing-row-gap: calc(var(--typing-row-gap-d) * var(--k));
+}
+
+/* 1文字PNGタイピング */
+.typing-letters{
+  position:absolute;
+  display:flex;
+  flex-wrap:wrap;
+  align-items:flex-start;
+  line-height: 1;                        /* 行内の高さは詰める */
+  gap: var(--typing-row-gap) 0;          /* ← 行と行の“縦”ギャップを付ける（row-gap） */
+  pointer-events:none;
+  z-index:3;
+}
+
+/* Fallback：古いブラウザ向け（row-gapが効かない場合） */
+.typing-letters .br{
+  flex-basis:100%;
+  height: var(--typing-row-gap);    /* 行間確保 */
+}
+
+/* 文字・スペースの行高さは詰める */
+.typing-letters .ch{ opacity:0; display:block; height:auto; image-rendering:pixelated; }
+.typing-letters .sp{ display:inline-block; opacity:0; height:1em; line-height:1; }
+
+
+/* 画像扱いで動画を表示 */
+.product video{
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit: cover;   /* 必要に応じて contain に変更可 */
+  object-position: center;
+  border:0;
+}
+
+/* 9:16の表示枠（動画の内側ラッパー） */
+.video-9x16{
+  position: relative;
+  width: 100%;
+  aspect-ratio: 9 / 16;   /* 高さを比率で確保 */
+}
+.video-9x16 > video{
+  position:absolute; inset:0;
+}
+
+/* PC/SPの出し分け */
+.show-pc{ display:none; }
+.show-sp{ display:block; }
+@media (min-width: 768px){
+  .show-pc{ display:block; }
+  .show-sp{ display:none; }
+}
+
+/* 一時対応：PC動画を常に表示しておく */
+.show-pc{ display:block !important; }
+.show-sp{ display:none !important; }
+
+.video-9x16 {
+  position: relative;
+  overflow: hidden;       /* 角からはみ出さない */
+  border-radius: 5px;    /* 四隅を丸く */
+}
+.video-9x16 video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
